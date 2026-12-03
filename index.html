@@ -236,7 +236,7 @@
     document.getElementById("res-name").innerText = studentName;
     document.getElementById("res-id").innerText = studentNid;
 
-    if (GOOGLE_SHEET_WEB_APP_URL && !GOOGLE_SHEET_WEB_APP_URL.includes("ضع_رابط")) {
+    if (GOOGLE_SHEET_WEB_APP_URL && !GOOGLE_SHEET_WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbwKPIWaj3MJFGerG6Qg1wBMYp1fq_V34X7IxFdNHFXXNzz1lfjQk16-nFQQ6QR7cXn53w/exec")) {
       fetch(GOOGLE_SHEET_WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
