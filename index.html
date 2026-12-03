@@ -222,16 +222,34 @@
     }
     loadQuestion(currentIdx + 1);
   }
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzrY4yKqJCWljb3t1Dxq1MIvEJv_eGWv3k94fq6lE2wDYCs2fN1EJDEYSdWEr6vheQstA/exec";
 
-  function finishExam() {
-    clearInterval(timerInterval);
-    localStorage.setItem("exam_done_" + studentNid, "true");
-    document.getElementById("exam-screen").classList.add("hidden");
-    document.getElementById("result-screen").classList.remove("hidden");
-    document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
-    document.getElementById("res-name").innerText = studentName;
-    document.getElementById("res-id").innerText = studentNid;
+function finishExam() {
+  clearInterval(timerInterval);
+  localStorage.setItem("exam_done_" + studentNid, "true");
+
+  document.getElementById("exam-screen").classList.add("hidden");
+  document.getElementById("result-screen").classList.remove("hidden");
+  document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+  document.getElementById("res-name").innerText = studentName;
+  document.getElementById("res-id").innerText = studentNid;
+
+  if (GOOGLE_SHEET_WEB_APP_URL && !GOOGLE_SHEET_WEB_APP_URL.includes("ضع_رابط")) {
+    fetch(GOOGLE_SHEET_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        name: studentName,
+        nationalId: studentNid,
+        score: score,
+        totalQuestions: questions.length
+      })
+    }).catch(function(err) {
+      console.error("Sheet sync error:", err);
+    });
   }
+}
 </script>
 </body>
 </html>
