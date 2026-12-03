@@ -51,8 +51,16 @@
         <input type="text" id="student-name" required placeholder="أدخل اسمك الكامل..." />
       </div>
       <div class="field">
-        <label for="national-id">الرقم القومي / الموبايل (إجباري) *</label>
-        <input type="text" id="national-id" required placeholder="أدخل الرقم القومي أو رقم الموبايل..." />
+        <label for="national-id">رقم الموبايل (11 رقم إجباري) *</label>
+        <input
+          type="tel"
+          id="national-id"
+          required
+          inputmode="numeric"
+          pattern="[0-9]{11}"
+          maxlength="11"
+          placeholder="مثال: 01012345678"
+        />
       </div>
       <button type="submit">بدء الاختبار الآن</button>
     </form>
@@ -150,26 +158,115 @@
     { isScenario: true, q: "(49) أي رد يفرق بدقة بين حالة الزميل الثاني (البروتستانت) وترجمة الجماعة الخاصة؟", opts: ["الأولى تغيير في نصوص الأسفار، والثانية خلاف على عددها فقط", "كلتاهما مجرد خلاف على وجود الأصل العبري دون أي مساس بمحتوى النص نفسه", "الأولى خلاف على قانونية أسفار، والثانية تغيير في النص لتأييد بدع", "كلتاهما تحريف عم جميع النسخ القديمة في كل البلاد واللغات"], ans: 2 },
     { isScenario: true, q: "(50) لو طبقت «شروط الفادي» على تعليمهم بأن المسيح مخلوق، فما النتيجة الأدق؟", opts: ["يصلح فادياً ما دام إنساناً كاملاً وبلا خطية", "لا يصلح فادياً لأنه محدود ولا يملك نفسه", "لا يصلح فادياً لأنه لا يقبل الموت بطبيعته", "يصلح فادياً لأنه أرقى من كل المخلوقات"], ans: 1 }
   ];
+const DEFAULT_QUESTION_TIME = 40;
+  const SCENARIO_QUESTION_TIME = 60;
 
-  const QUESTION_TIME = 40;
+  let activeQuestions = [];
   let currentIdx = 0;
   let score = 0;
   let timerInterval = null;
-  let secondsLeft = QUESTION_TIME;
+  let secondsLeft = DEFAULT_QUESTION_TIME;
+  let currentQuestionDuration = DEFAULT_QUESTION_TIME;
   let studentName = "";
   let studentNid = "";
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function buildExamQuestions() {
+    const regularQs = questions.filter(q => !q.isScenario);
+    const scenarioQs = questions.filter(q => q.isScenario);
+
+    const shuffledRegular = shuffleArray(regularQs);
+    const shuffledScenario = shuffleArray(scenarioQs);
+
+    // اختيار مكان عشوائي لحزمة السيناريو وسط الـ 45 سؤالاً
+    const insertPos = Math.floor(Math.random() * (shuffledRegular.length + 1));
+    const combined = [
+      ...shuffledRegular.slice(0, insertPos),
+      ...shuffledScenario,
+      ...shuffledRegular.slice(insertPos)
+    ];
+
+    return combined;
+  }
+
+  function getSessionKey(phone) {
+    return "exam_session_" + phone;
+  }
+
+  function getDoneKey(phone) {
+    return "exam_done_" + phone;
+  }
+
+  function saveProgress() {
+    if (!studentNid) return;
+    const sessionData = {
+      name: studentName,
+      phone: studentNid,
+      currentIdx: currentIdx,
+      score: score,
+      questions: activeQuestions
+    };
+    localStorage.setItem(getSessionKey(studentNid), JSON.stringify(sessionData));
+  }
 
   function startExam(e) {
     e.preventDefault();
     studentName = document.getElementById("student-name").value.trim();
-    studentNid = document.getElementById("national-id").value.trim();
+    const rawPhone = document.getElementById("national-id").value.trim();
     const errBox = document.getElementById("error-box");
 
-    if (localStorage.getItem("exam_done_" + studentNid)) {
-      errBox.innerText = "عذراً، هذا الرقم القومي أدى الامتحان مسبقاً ولا يمكن إعادته.";
+    // التحقق أن رقم الموبايل أرقام فقط وطوله 11 رقم
+    if (!/^\d{11}$/.test(rawPhone)) {
+      errBox.innerText = "من فضلك أدخل رقم موبايل صحيح مكون من 11 رقماً (أرقام فقط).";
       errBox.style.display = "block";
       return;
     }
+
+    studentNid = rawPhone;
+    errBox.style.display = "none";
+
+    if (localStorage.getItem(getDoneKey(studentNid))) {
+      errBox.innerText = "عذراً، هذا الرقم أدى الامتحان مسبقاً ولا يمكن إعادته.";
+      errBox.style.display = "block";
+      return;
+    }
+
+    // التحقق من وجود جلسة سابقة لم تكتمل لنفس الرقم
+    const savedSessionRaw = localStorage.getItem(getSessionKey(studentNid));
+    if (savedSessionRaw) {
+      try {
+        const savedSession = JSON.parse(savedSessionRaw);
+        if (savedSession && Array.isArray(savedSession.questions) && savedSession.questions.length > 0) {
+          activeQuestions = savedSession.questions;
+          currentIdx = Math.min(savedSession.currentIdx || 0, activeQuestions.length - 1);
+          score = savedSession.score || 0;
+          if (!studentName && savedSession.name) {
+            studentName = savedSession.name;
+          }
+          saveProgress();
+          document.getElementById("start-screen").classList.add("hidden");
+          document.getElementById("exam-screen").classList.remove("hidden");
+          loadQuestion(currentIdx);
+          return;
+        }
+      } catch (err) {
+        console.error("Session restore error:", err);
+      }
+    }
+
+    // بدء امتحان جديد لأول مرة لهذا الرقم
+    score = 0;
+    currentIdx = 0;
+    activeQuestions = buildExamQuestions();
+    saveProgress();
 
     document.getElementById("start-screen").classList.add("hidden");
     document.getElementById("exam-screen").classList.remove("hidden");
@@ -178,13 +275,17 @@
 
   function loadQuestion(idx) {
     clearInterval(timerInterval);
-    if (idx >= questions.length) {
+    if (idx >= activeQuestions.length) {
       finishExam();
       return;
     }
 
     currentIdx = idx;
-    const q = questions[idx];
+    saveProgress();
+
+    const q = activeQuestions[idx];
+    currentQuestionDuration = q.isScenario ? SCENARIO_QUESTION_TIME : DEFAULT_QUESTION_TIME;
+
     document.getElementById("q-num").innerText = idx + 1;
     document.getElementById("q-title").innerText = q.q;
 
@@ -204,7 +305,7 @@
       optsDiv.appendChild(lbl);
     });
 
-    secondsLeft = QUESTION_TIME;
+    secondsLeft = currentQuestionDuration;
     updateTimerUI();
 
     timerInterval = setInterval(() => {
@@ -219,32 +320,36 @@
 
   function updateTimerUI() {
     document.getElementById("timer-text").innerText = secondsLeft;
-    const percent = (secondsLeft / QUESTION_TIME) * 100;
+    const percent = Math.max(0, (secondsLeft / currentQuestionDuration) * 100);
     document.getElementById("progress-bar").style.width = percent + "%";
   }
 
   function submitAnswerAndNext() {
     clearInterval(timerInterval);
     const selected = document.querySelector('input[name="opt"]:checked');
-    if (selected && parseInt(selected.value, 10) === questions[currentIdx].ans) {
+    if (selected && parseInt(selected.value, 10) === activeQuestions[currentIdx].ans) {
       score++;
     }
-    loadQuestion(currentIdx + 1);
+    const nextIdx = currentIdx + 1;
+    currentIdx = nextIdx;
+    saveProgress();
+    loadQuestion(nextIdx);
   }
 
   const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzrY4yKqJCWljb3t1Dxq1MIvEJv_eGWv3k94fq6lE2wDYCs2fN1EJDEYSdWEr6vheQstA/exec";
 
   function finishExam() {
     clearInterval(timerInterval);
-    localStorage.setItem("exam_done_" + studentNid, "true");
+    localStorage.setItem(getDoneKey(studentNid), "true");
+    localStorage.removeItem(getSessionKey(studentNid));
 
     document.getElementById("exam-screen").classList.add("hidden");
     document.getElementById("result-screen").classList.remove("hidden");
-    document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+    document.getElementById("final-score").innerText = `${score} / ${activeQuestions.length}`;
     document.getElementById("res-name").innerText = studentName;
     document.getElementById("res-id").innerText = studentNid;
 
-    if (GOOGLE_SHEET_WEB_APP_URL && !GOOGLE_SHEET_WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbwKPIWaj3MJFGerG6Qg1wBMYp1fq_V34X7IxFdNHFXXNzz1lfjQk16-nFQQ6QR7cXn53w/exec")) {
+    if (GOOGLE_SHEET_WEB_APP_URL && !GOOGLE_SHEET_WEB_APP_URL.includes("https://script.google.com/macros/s/AKfycbwMQAbBUrS4b0NdDQ86bW1Olc9V5aLgDbyvgESWAGvCf8OiPcpfziVB9fyvr16-OjPLVA/exec")) {
       fetch(GOOGLE_SHEET_WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
@@ -253,7 +358,7 @@
           name: studentName,
           nationalId: studentNid,
           score: score,
-          totalQuestions: questions.length
+          totalQuestions: activeQuestions.length
         })
       }).catch(function(err) {
         console.error("Sheet sync error:", err);
