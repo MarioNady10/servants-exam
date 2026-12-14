@@ -3,435 +3,924 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:," />
-  <title>مسابقة إعداد خدام - نموذج 2</title>
+  <title>لعبة كور الأسئلة 3×3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Tahoma', 'Cairo', sans-serif; background: #f1f5f9; margin: 0; padding: 15px; color: #1e293b; }
-    .card { max-width: 750px; margin: 20px auto; background: #ffffff; border-radius: 12px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); position: relative; }
-    h1, h2 { color: #1e3a8a; margin-top: 0; }
-    .info-box { background: #fef3c7; border-right: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; }
-    .field { margin-bottom: 16px; }
-    label { display: block; font-weight: bold; margin-bottom: 6px; }
-    input[type="text"], input[type="tel"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
-    button { background: #1e3a8a; color: #ffffff; border: none; padding: 12px 24px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; }
-    button:hover { background: #1e40af; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; }
-    .timer-badge { background: #ffe4e6; color: #be123c; padding: 6px 14px; border-radius: 20px; font-size: 16px; }
-    .progress-bg { width: 100%; background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
-    .progress-fill { background: #1e3a8a; height: 100%; width: 100%; transition: width 1s linear; }
-    .scenario-box { background: #eff6ff; border-right: 4px solid #2563eb; padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; font-size: 14px; line-height: 1.7; }
-    #q-title { white-space: pre-line; line-height: 1.7; }
-    .option-btn { display: block; background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; text-align: right; font-size: 15px; }
-    .option-btn:hover { background: #e0e7ff; border-color: #6366f1; }
-    .option-btn input { margin-left: 10px; }
-    .error-msg { background: #fecdd3; color: #9f1239; padding: 10px; border-radius: 6px; margin-bottom: 15px; display: none; font-size: 14px; font-weight: bold; }
-    .result-box { text-align: center; padding: 20px 0; }
-    .score-badge { font-size: 42px; font-weight: bold; color: #15803d; margin: 15px 0; }
-    .hidden { display: none !important; }
-
-    /* حماية ضد الغش والنسخ وتحديد النصوص */
-    .card, #exam-screen, #q-title, #options-list, .scenario-box {
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
+    * {
+      font-family: 'Cairo', sans-serif;
+      box-sizing: border-box;
       user-select: none;
-      -webkit-touch-callout: none;
     }
 
-    /* شاشة تحذير تقسيم الشاشة */
-    #split-warning-overlay {
+    body {
+      background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #f8fafc;
+    }
+
+    /* خلفية نجوم ودوائر ناعمة */
+    .bg-glow {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.96);
-      color: #ffffff;
-      z-index: 9999;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        radial-gradient(circle at 15% 25%, rgba(99, 102, 241, 0.18) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.16) 0%, transparent 45%);
+    }
+
+    /* حاوية الخلية في الشبكة 3x3 */
+    .grid-slot {
+      position: relative;
+      aspect-ratio: 1 / 1;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 20px;
+      border-radius: 1.75rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px dashed rgba(255, 255, 255, 0.12);
+      transition: all 0.3s ease;
+    }
+
+    .grid-slot::after {
+      content: attr(data-slot-num);
+      position: absolute;
+      font-size: 2rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.08);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ظل أرضي تحت الكورة */
+    .ball-floor-shadow {
+      position: absolute;
+      bottom: 8%;
+      width: 65%;
+      height: 14%;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.65) 0%, transparent 75%);
+      border-radius: 50%;
+      z-index: 1;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    /* الكورة ثلاثية الأبعاد (كبسولة / بوكي بول) */
+    .gacha-ball {
+      position: relative;
+      width: 82%;
+      height: 82%;
+      z-index: 2;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .gacha-ball:hover:not(.is-spinning):not(.is-open):not(.is-thrown) {
+      transform: scale(1.08) translateY(-6px);
+    }
+
+    .gacha-ball:active:not(.is-spinning):not(.is-open):not(.is-thrown) {
+      transform: scale(0.96);
+    }
+
+    /* النصف العلوي الملون للكورة */
+    .ball-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 51%;
+      border-radius: 999px 999px 0 0;
+      background: var(--ball-grad);
+      box-shadow: 
+        inset 0 10px 18px rgba(255, 255, 255, 0.55),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.35);
+      border-bottom: 5px solid #1e293b;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    /* لمعة زجاجية على النصف العلوي */
+    .ball-top::before {
+      content: '';
+      position: absolute;
+      top: 12%;
+      left: 18%;
+      width: 32%;
+      height: 24%;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 75%);
+      border-radius: 50%;
+      transform: rotate(-28deg);
+    }
+
+    /* النصف السفلي الأبيض/اللامع للكورة */
+    .ball-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 51%;
+      border-radius: 0 0 999px 999px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 65%, #94a3b8 100%);
+      box-shadow: 
+        inset 0 -10px 18px rgba(15, 23, 42, 0.35),
+        inset 0 4px 8px rgba(255, 255, 255, 0.8);
+      border-top: 5px solid #1e293b;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+    }
+
+    /* الزر الأوسط للكورة */
+    .ball-center-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 32%;
+      height: 32%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 60%, #94a3b8 100%);
+      border: 5px solid #1e293b;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 2px 4px #fff;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+      color: #0f172a;
+      transition: transform 0.45s ease, opacity 0.35s ease, box-shadow 0.3s ease;
+    }
+
+    .gacha-ball:hover .ball-center-btn {
+      box-shadow: 0 0 16px var(--ball-glow), inset 0 2px 4px #fff;
+    }
+
+    /* توهج داخلي عند فتح الكورة */
+    .ball-inner-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.2);
+      width: 60%;
+      height: 60%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 10%, var(--ball-glow) 65%, transparent 100%);
+      opacity: 0;
+      z-index: 1;
+      transition: all 0.45s ease;
+      pointer-events: none;
+    }
+
+    /* حركة الدوران عند الضغط */
+    @keyframes spinWobble {
+      0% { transform: scale(1) rotate(0deg); }
+      20% { transform: scale(1.12) rotate(-18deg); }
+      45% { transform: scale(1.18) rotate(380deg); }
+      70% { transform: scale(1.15) rotate(705deg); }
+      88% { transform: scale(1.2) rotate(728deg); }
+      100% { transform: scale(1.15) rotate(720deg); }
+    }
+
+    .gacha-ball.is-spinning {
+      animation: spinWobble 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    /* حالة انقسام الكورة وفتحها */
+    .gacha-ball.is-open .ball-top {
+      transform: translateY(-44%) rotate(-14deg);
+    }
+
+    .gacha-ball.is-open .ball-bottom {
+      transform: translateY(44%) rotate(10deg);
+    }
+
+    .gacha-ball.is-open .ball-center-btn {
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+    }
+
+    .gacha-ball.is-open .ball-inner-core {
+      transform: translate(-50%, -50%) scale(1.55);
+      opacity: 1;
+    }
+
+    /* حركة الرمي خارج الشاشة */
+    @keyframes throwAwayLeft {
+      0% {
+        transform: scale(1) rotate(0deg) translate(0, 0);
+        opacity: 1;
+      }
+      20% {
+        transform: scale(1.12) rotate(25deg) translate(20px, -25px);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(0.15) rotate(-920deg) translate(-120vw, -95vh);
+        opacity: 0;
+      }
+    }
+
+    @keyframes throwAwayRight {
+      0% {
+        transform: scale(1) rotate(0deg) translate(0, 0);
+        opacity: 1;
+      }
+      20% {
+        transform: scale(1.12) rotate(-25deg) translate(-20px, -25px);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(0.15) rotate(920deg) translate(120vw, -95vh);
+        opacity: 0;
+      }
+    }
+
+    .gacha-ball.throw-left {
+      animation: throwAwayLeft 0.82s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+      pointer-events: none;
+    }
+
+    .gacha-ball.throw-right {
+      animation: throwAwayRight 0.82s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+      pointer-events: none;
+    }
+
+    .gacha-ball.is-thrown {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* حركة دخول الكور عند إعادة اللعبة */
+    @keyframes popInBounce {
+      0% {
+        transform: scale(0) translateY(-60px) rotate(-180deg);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.1) translateY(5px) rotate(12deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    .gacha-ball.pop-in {
+      animation: popInBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* نافذة السؤال */
+    .modal-backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.3s ease;
+    }
+
+    .question-card {
+      animation: cardZoomIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes cardZoomIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.65) translateY(30px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* شريط تمرير مخصص لنافذة التعديل */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.6);
+      border-radius: 10px;
     }
   </style>
 </head>
-<body>
+<body class="flex flex-col items-center justify-between p-4 sm:p-6">
+  <div class="bg-glow"></div>
 
-<!-- شاشة حظر تقسيم الشاشة -->
-<div id="split-warning-overlay" class="hidden">
-  <h2 style="color: #f87171; margin-bottom: 10px;">تنبيه: غير مسموح بتقسيم الشاشة!</h2>
-  <p style="font-size: 16px; max-width: 420px; line-height: 1.6;">
-    تم اكتشاف تصغير أو تقسيم شاشة المتصفح. يرجى إلغاء تقسيم الشاشة وتكبير الصفحة لوضع الشاشة الكاملة لمتابعة الامتحان.
-  </p>
-</div>
-
-<div class="card">
-  <!-- 1. شاشة الدخول -->
-  <div id="start-screen">
-    <h1>مسابقة إعداد خدام - نموذج 2</h1>
-    <div class="info-box">
-      <strong>تعليمات الاختبار:</strong>
-      <ul>
-        <li>عدد الأسئلة: <strong>50 سؤالاً</strong> (درجة لكل سؤال).</li>
-        <li>الزمن المتاح للأسئلة العادية: <strong>40 ثانية</strong>، ولسؤال السيناريو: <strong>60 ثانية (دقيقة)</strong>.</li>
-        <li>ينقل الاختبار تلقائياً للسؤال التالي عند انتهاء الوقت.</li>
-        <li>يُسمح بإتمام الاختبار مرة واحدة فقط لكل رقم موبايل، وفي حال التوقف أو التعليق يمكنك الاستكمال من نفس السؤال بنفس الرقم.</li>
-      </ul>
-    </div>
-    <div id="error-box" class="error-msg"></div>
-    <form onsubmit="startExam(event)">
-      <div class="field">
-        <label for="student-name">الاسم الرباعي (إجباري) *</label>
-        <input type="text" id="student-name" required placeholder="أدخل اسمك الكامل..." />
+  <!-- الشريط العلوي -->
+  <header class="relative z-10 w-full max-w-3xl flex flex-wrap items-center justify-between gap-3 bg-slate-900/75 border border-slate-700/60 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 rounded-3xl shadow-2xl">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 via-amber-500 to-indigo-600 flex items-center justify-center shadow-lg text-2xl">
+        🔮
       </div>
-      <div class="field">
-        <label for="national-id">رقم الموبايل (11 رقم إجباري) *</label>
-        <input
-          type="tel"
-          id="national-id"
-          required
-          inputmode="numeric"
-          pattern="[0-9]{11}"
-          maxlength="11"
-          placeholder="مثال: 01012345678"
-        />
+      <div>
+        <h1 class="text-xl sm:text-2xl font-black bg-gradient-to-l from-amber-300 via-rose-300 to-indigo-300 bg-clip-text text-transparent">
+          كور التحدي والأسئلة
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 font-medium">
+          اختر كورة، افتح السؤال، ثم أغلقها وارمِها!
+        </p>
       </div>
-      <button type="submit">بدء الاختبار الآن</button>
-    </form>
-  </div>
-
-  <!-- 2. شاشة الأسئلة -->
-  <div id="exam-screen" class="hidden">
-    <div class="top-bar">
-      <span>سؤال <span id="q-num">1</span> من 50</span>
-      <div class="timer-badge">المتبقي: <span id="timer-text">40</span> ثانية</div>
-    </div>
-    <div class="progress-bg"><div id="progress-bar" class="progress-fill"></div></div>
-
-    <div id="scenario-card" class="scenario-box hidden">
-      <strong>نص السيناريو لأسئلة السيناريو:</strong><br>
-      في اجتماع خدمة حكى شاب اسمه مينا أنه تعرّف على جماعة تقول إن المسيح إله قدير لكنه ليس الله القدير»، وإنه مخلوق، وإن الروح القدس مجرد قوة. وحددت الجماعة سنة لمجيء المسيح، فلما لم يحدث شيء قالت إنه جاء بطريقة غير منظورة. ولهم ترجمة خاصة للكتاب المقدس. وفي الأسبوع نفسه قال له زميل في العمل: «كتابكم كان صحيحاً، لكنه حُرّف بعد ظهور الإسلام». وقال زميل آخر «اختلافكم مع البروتستانت في عدد الأسفار دليل على التحريف».
     </div>
 
-    <h3 id="q-title"></h3>
-    <div id="options-list"></div>
+    <!-- أزرار التحكم -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- عداد الكور المتبقية -->
+      <div class="bg-slate-800/90 border border-slate-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5">
+        <span>المتبقي:</span>
+        <span id="remainingCount" class="text-base sm:text-lg font-black text-white">9</span>
+        <span>/ 9</span>
+      </div>
 
-    <button type="button" style="margin-top: 15px;" onclick="submitAnswerAndNext()">تأكيد والسؤال التالي</button>
+      <!-- زر الصوت -->
+      <button id="muteBtn" title="كتم / تشغيل الصوت" class="p-2.5 sm:p-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95 cursor-pointer">
+        <span id="soundIcon" class="text-lg sm:text-xl">🔊</span>
+      </button>
+
+      <!-- زر تعديل الأسئلة -->
+      <button id="editBtn" class="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+        <span>✏️</span>
+        <span>تعديل الأسئلة</span>
+      </button>
+
+      <!-- زر إعادة اللعبة -->
+      <button id="resetBtn" class="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
+        <span>🔄</span>
+        <span>إعادة اللعبة</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- منطقة اللعب الرئيسية: شبكة 3×3 -->
+  <main class="relative z-10 w-full max-w-xl my-auto py-4 sm:py-6 flex flex-col items-center">
+    <div id="ballsGrid" class="w-full grid grid-cols-3 gap-3 sm:gap-5 p-3 sm:p-5 bg-slate-900/50 border border-slate-800/80 rounded-[2.25rem] shadow-2xl backdrop-blur-sm">
+      <!-- يتم توليد الكور التسع هنا بواسطة JavaScript -->
+    </div>
+
+    <!-- رسالة انتهاء جميع الكور -->
+    <div id="allDoneBanner" class="hidden mt-5 w-full bg-gradient-to-r from-indigo-600/90 via-purple-600/90 to-pink-600/90 border border-white/20 rounded-3xl p-5 text-center shadow-2xl animate-bounce">
+      <p class="text-xl sm:text-2xl font-black text-white mb-2">🎉 رائع! لقد أنهيت ورميت جميع الكور التسع!</p>
+      <button id="playAgainBannerBtn" class="mt-1 px-6 py-2.5 bg-white text-indigo-950 font-black rounded-2xl shadow-lg hover:bg-amber-200 transition active:scale-95 cursor-pointer">
+        🔄 إرجاع الكور واللعب مجدداً
+      </button>
+    </div>
+  </main>
+
+  <!-- تذييل بسيط -->
+  <footer class="relative z-10 text-center text-xs text-slate-500 pb-1">
+    اضغط على أي كورة لتدور وتنفتح وتكشف عن سؤالها ✨
+  </footer>
+
+  <!-- نافذة عرض السؤال (Modal) -->
+  <div id="questionModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="question-card relative w-full max-w-lg bg-slate-900 border-2 border-slate-700 rounded-[2rem] p-6 sm:p-8 shadow-2xl text-center overflow-hidden">
+      <!-- شريط لوني علوي يعكس لون الكورة المختارة -->
+      <div id="modalColorStrip" class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-rose-500 to-amber-500"></div>
+
+      <!-- رقم الكورة -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-amber-300 font-bold text-sm mb-4 mt-1">
+        <span>🔮</span>
+        <span id="modalBallTitle">الكورة رقم 1</span>
+      </div>
+
+      <!-- نص السؤال -->
+      <h2 id="modalQuestionText" class="text-xl sm:text-2xl md:text-3xl font-black text-white leading-relaxed mb-6">
+        ما هو السؤال؟
+      </h2>
+
+      <!-- صندوق الإجابة (مخفي مبدئياً ويمكن إظهاره) -->
+      <div id="answerContainer" class="mb-6">
+        <button id="revealAnswerBtn" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700/90 border border-dashed border-amber-400/50 text-amber-300 font-bold text-base transition active:scale-98 cursor-pointer">
+          👁️ إظهار الإجابة
+        </button>
+        <div id="answerBox" class="hidden p-4 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 font-extrabold text-lg sm:text-xl">
+          <span class="block text-xs text-emerald-400/80 mb-1">الإجابة الصحيحة:</span>
+          <span id="modalAnswerText">الإجابة هنا</span>
+        </div>
+      </div>
+
+      <!-- زر الإغلاق ورمي الكورة -->
+      <button id="throwBallBtn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 hover:from-rose-500 hover:to-orange-400 text-white font-black text-lg sm:text-xl shadow-xl shadow-rose-600/30 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+        <span>إغلاق ورمي الكورة</span>
+        <span class="text-2xl">🚀</span>
+      </button>
+    </div>
   </div>
 
-  <!-- 3. شاشة النتيجة -->
-  <div id="result-screen" class="hidden result-box">
-    <h2>تم إنهاء الاختبار بنجاح!</h2>
-    <p>نشكرك على مشاركتك في مسابقة إعداد الخدام - نموذج 2</p>
-    <div>النتيجة النهائية:</div>
-    <div class="score-badge" id="final-score">0 / 50</div>
-    <p><strong>الاسم:</strong> <span id="res-name"></span></p>
-    <p><strong>رقم الموبايل:</strong> <span id="res-id"></span></p>
-    <div class="info-box" style="margin-top:20px;">تم تسجيل النتيجة وحفظها بنجاح.</div>
+  <!-- نافذة تعديل وتخصيص الأسئلة -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="question-card w-full max-w-2xl bg-slate-900 border-2 border-slate-700 rounded-[2rem] p-5 sm:p-7 shadow-2xl flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+            <span>✏️</span>
+            <span>تخصيص أسئلة الكور التسع</span>
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">عدّل الأسئلة والإجابات لكل كورة وسيتم حفظها تلقائياً</p>
+        </div>
+        <button id="closeEditorBtn" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-lg flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- قائمة حقول الأسئلة التسعة -->
+      <div id="editorFieldsList" class="my-4 overflow-y-auto space-y-4 pr-1">
+        <!-- يتم توليدها بواسطة JS -->
+      </div>
+
+      <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <button id="restoreDefaultsBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm transition cursor-pointer">
+          استعادة الأسئلة الافتراضية
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="saveEditorBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-sm sm:text-base shadow-lg transition cursor-pointer">
+            💾 حفظ التعديلات
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
 
-<script>
-  const rawQuestions = [
-    { q: "رتب أقسام صحن الكنيسة القديم من جهة الهيكل إلى مؤخرة الكنيسة:", opts: ["خورس المؤمنين - خورس الشمامسة - خورس الموعوظين", "خورس الموعوظين - خورس المؤمنين - خورس الشمامسة", "خورس الشمامسة - خورس الموعوظين - خورس المؤمنين", "خورس الشمامسة - خورس المؤمنين - خورس الموعوظين"], ans: 3 },
-    { q: "الهالة المستخدمة حول رؤوس القديسين في الأيقونات القبطية:", opts: ["دائرية فقط لأن الدائرة تشير إلى الأبدية", "دائرية أو مربعة بحسب القديس صاحب الأيقونة", "مربعة لتشير إلى الأرض التي عاش عليها", "مثلثة لتشير إلى الثالوث القدوس الواحد"], ans: 1 },
-    { q: "في آخر صلاة الساعة الثانية عشرة من الجمعة الكبيرة ينزل الكهنة والشمامسة من على الامبل لإجراء طقس الدفنة. ما الذي يشير إليه ذلك؟", opts: ["جبل التجلي الذي ظهر عليه المسيح أمام تلاميذه", "إنزال المخلص من على الصليب وتكفينه ووضعه في القبر", "الحجر الذيجلس عليه الملاك على قبر المسيح", "جبل سيناء الذي تسلّم عليه موسى الشريعة من الله"], ans: 1 },
-    { q: "تسمية حامل الأيقونات بـ «الحجاب» تسمية غير دقيقة لأن....", opts: ["الشعب يرى كل ما بداخل الهيكل", "يحمل أيقونات الرب والملائكة والقديسين", "قد يبنى من الخشب أو الرخام أو الطوب", "حجاب الهيكل انشق وقت صلب المسيح"], ans: 3 },
-    { q: "حسب القديس أثناسيوس الرسولي، السيد المسيح على الصليب كان متطلعاً للغرب. إذن اتجاهنا للشرق في الصلاة هو تطلع نحو..", opts: ["الميلاد الجديد في المعمودية", "مجيء الرب الثاني", "المصلوب", "الفردوس المفقود"], ans: 1 },
-    { q: "عند معرفة وقبول النفس يعد الاستغراق الدائم في القلق والتوتر من العوامل التي تغذي لدي الانسان", opts: ["الوضوح الداخلي واتزان القرار", "الخوف المستمر من مواجهة الحياه", "المرونة في التعامل مع التغيير", "الواقعية في تقييم القدرات"], ans: 1 },
-    { q: "ما العلاقة بين سبب رفض لوثر للأسفار القانونية الثانية وما أظهرته المخطوطات المكتشفة حديثاً؟", opts: ["السبب غياب أصل يوناني، وقد ظهرت نسخ يونانية لها كلها", "السبب غياب أصل عبري، وقد ظهرت نسخ عبرية لبعضها", "السبب أنها كتبت قبل عزرا، وقد ثبت أنها كتبت بعده", "السبب تعارض محتواها مع التوراة، وقد ثبت توافقها معها"], ans: 1 },
-    { q: "في بركات الخدمة الفردية، عالج المسيح شك توما الذي ربح فيما بعد...", opts: ["آسيا الصغرى", "الهند", "مصر وشمال أفريقيا", "روما"], ans: 1 },
-    { q: "لماذا ينبغي استخدام قاموس بسيط عند الحديث مع طفل الحضانة؟", opts: ["لأنه يدرك البعد المكاني والزماني إدراكاً جيداً", "لأنه يفرق جيداً بين الخيال والواقع في كل موقف", "لأنه لا يتحدث ولا يردد الأصوات إطلاقاً في هذه السن", "لأنه لا يعي الكلمات المجردة كالحق والعدالة"], ans: 3 },
-    { q: "أي ربط صحيح بين الهرطقة وصاحبها والمجمع الذي نظر فيها؟", opts: ["إنكار أزلية المسيح : أريوس، القسطنطينية", "رفض تسمية العذراء بوالدة الإله : نسطور، مجمع نيقية", "اشتراط الختان للخلاص: أريوس، أورشليم", "القول إن الروح القدس مخلوق مقدونیوس، القسطنطينية"], ans: 3 },
-    { q: "لماذا لا يكفي أن يكون الفادي إنساناً مخلوقاً بلا خطية؟", opts: ["لأنه لا يملك نفسه ليقدمها فدية", "لأنه لا يكون قابلاً للموت أبداً", "لأنه لا يكون من طبيعة المفدي", "لأنه يرث حتماً الخطية الجدية"], ans: 0 },
-    { q: "أي دليل يرد مباشرة على القول بأن ضياع كل نسخ العهد الجديد كان سيعني ضياع نصه؟", opts: ["دقة كتبة اليهود في عد الكلمات والحروف والأسطر", "وجود مخطوطات قمران السابقة للمسيحية", "شهادة اليهود للعهد القديم رغم الخلاف", "اقتباسات الآباء التي تكاد تغطي كل آياته"], ans: 3 },
-    { q: "لماذا لا تقيم الكنيسة القبطية صليباً فوق المذبح نفسه، بينما يرتفع الصليب على عرشه؟", opts: ["المذبح مخصص لأدوات الخدمة وحدها", "المذبح نفسه هو صليب الرب", "الصليب لا يوضع إلا فوق أبراج الكنيسة", "الصليب يوضع على حامل الأيقونات فقط"], ans: 1 },
-    { q: "أي مجموعة من العبارات التالية عن صحن الكنيسة صحيحة كلها؟\n(1) كرسي الأسقف في خورس الشمامسة يسار الهيكل.\n(2) يمين الشعب للرجال واليسار للسيدات.\n(3) منجلية القراءة تتجه للغرب.\n(4) الإمبل بحري خورس الشمامسة.\n(5) صلاة اللقان في خميس العهد والرسل والغطاس.", opts: ["1 و 2 و 3", "2 و 3 و 4", "3 و 4 و 5", "1 و 3 و 5"], ans: 2 },
-    { q: "بحسب شرح الأقانيم، أي العبارات صحيحة عن الابن؟", opts: ["موجود بذاته، ناطق بذاته، حي بالروح القدس", "موجود بالآب ناطق بالروح القدس، حي بذاته", "موجود بالآب، ناطق بذاته، حي بالروح القدس", "موجود بالروح ناطق بذاته، حي بالآب"], ans: 2 },
-    { q: "اكتشف أب أن ابنه حصل على نتيجة ضعيفة في اختبار حسب علاج الكذب، التصرف الأنسب هو:", opts: ["أن يعاقبه بشدة حتى لا يتكرر الأمر مرة أخرى", "أن يسأله مباشرة هل نجحت في الامتحان يا بني؟", "جمع الحقائق من المدرسة وعرض المساعدة عليه", "أن يجبره على الاعتراف أمام إخوته وأقاربه"], ans: 2 },
-    { q: "زيت «الغاليالون» الذي يُستخدم في سر المعمودية هو:", opts: ["الزيت الذي تُدشّن به الكنائس والأواني الجديدة", "الزيت المتبقي من الميرون بعد الطبخات الأربع", "الزيت الذي لا يحمله إلا الأسقف أو الكاهن", "الزيت الذي قُرئ عليه سفر الرؤيا في ليلة سبت الفرح"], ans: 1 },
-    { q: "أي العبارات تعبر بدقة عن مفهوم «الوحي» في الكتاب المقدس؟", opts: ["رسالة تملى على الكاتب بلا أي أثر لشخصيته أو أسلوبه أو بيئته", "خلاصة اختبارات الكاتب الروحية صاغها من فكره ثم أقرتها الكنيسة", "رسالة من الله تصل مصوغة بأسلوب الكاتب وشخصيته وبيئته", "نص نزل مكتوباً في عصر واحد على نبي واحد ثم نقله عنه تلاميذه"], ans: 2 },
-    { q: "طفل سرق من محفظة أحد أقاربه. أي تصرف من الوالدين يتفق مع علاج السرقة؟", opts: ["أن يعيد ما أخذه أو يدفع ثمن بديل له", "ترك النقود في متناوله حتى يتعلم الأمانة", "إجباره على الاعتراف ثم عقابه بشدة أمام إخوته", "إنكار الحادث حتى لا يشعر الطفل بالخزي"], ans: 0 },
-    { q: "حددت الدسقولية موقع حجرة المعمودية في الجانب الغربي الشمالي لمدخل الكنيسة. والمعنى من ذلك أن:", opts: ["المعمودية يجب أن تكون بعيدة عن صفوف المؤمنين تماماً", "الموعوظين لا يسمح لهم بدخول الكنيسة نهائياً أبداً", "لا أحد يعبر إلى صفوف المؤمنين قبل أن يجتاز المعمودية", "طالب العماد يدخل أولاً من الباب الشرقي للحجرة"], ans: 2 },
-    { q: "ما الرابط الصحيح بين جزء من المبنى الكنسي أو أدواته ورمزه؟", opts: ["الشرقية حضن الآب المفتوح للعالم", "المذبح : السماء الثالثة ومستقر الراحة", "المجمرة: النجم الذي ظهر للمجوس", "الصينية: العرش الذي يجلس عليه الرب"], ans: 1 },
-    { q: "يعلن الصليب على برج الكنيسة أن المسيح أزال انقسامين، أحدهما الانقسام الرأسي. هذا الانقسام هو بين", opts: ["الله والإنسان، أو السماء والأرض", "اليهود والأمم في العهد القديم", "الكهنة والخدام داخل الكنيسة", "الشعب والشعوب في كل مكان"], ans: 0 },
-    { q: "أي زوج يتكون من دليلين منطقيين يقومان على الفكرة نفسها: «لو أرادوا التحريف لحذفوا ما يحرجهم أو يتعبهم»؟", opts: ["اتفاق المذاهب المسيحية، وانتشار النسخ في البلاد", "شهادة اليهود للعهد القديم، واستشهاد الهراطقة بالنص", "ذكر سقطات الأنبياء، وصعوبة وصايا الإنجيل", "كثرة المخطوطات وتحقق النبوات عن المدن والشعوب"], ans: 2 },
-    { q: "خادم يحضر موضوعاً عن سر التناول ولديه كتاب يضم الأسرار مجتمعة، فركز قراءته على ما يخص التناول فقط. أي طرق القراءة عند فرنسيس بيكون استخدم؟", opts: ["القراءة العامة الأولية", "التذوق", "المضغ والهضم", "الالتهام"], ans: 1 },
-    { q: "في دراسة «المعمودية من رموزها في العهد القديم إلى مفهومها في العهد الجديد مع اعتبار عبور البحر الأحمر إشارة إليها، ما المدخل ومستوى التفسير؟", opts: ["دراسة موضوعات، وتفسير رمزي نبوي", "دراسة أسفار وتفسير تاريخي مباشر", "دراسة موضوعات وتفسير تاريخي مباشر", "دراسة شخصيات، وتفسير رمزي نبوي"], ans: 0 },
-    { q: "طلب القديس بطرس أن يصلب منكس الرأس لأنه ...........", opts: ["كانت هذه عادة الرومان مع الصيادين", "كان ذلك أمراً خاصاً من نيرون تكريماً له", "أراد أن يتحاشى الألم الشديد", "لا يريد أن يصلب مثل السيد المسيح"], ans: 3 },
-    { q: "ما قرار مجمع أورشليم (٥٠م) بخصوص الأمم المؤمنين؟", opts: ["أن يتهود الأمم أولاً حتى يسمح لهم بالتنصر والمعمودية", "أن يعفوا تماماً من كل ضابط وارد في الناموس القديم", "أن يختنوا جميعاً ويحفظوا الناموس كله بلا استثناء", "عدم إلزامهم بالتهود مع الامتناع عما ذُبح للأصنام والدم والمخنوق والزنا"], ans: 3 },
-    { q: "ما العلاقة التربوية والروحية بين الخدمة الفردية وبين الكنيسة واسرارها", opts: ["الخدمة الفردية تغني المخدوم عن حضور القداسات والاعترافات", "الخدمة الفردية جسر يربط المخدوم باب الاعتراف والقداسات والتناول لأن الله هو الذي ينمي", "الخادم الفردي يحل محل اب الاعتراف في سماع الخطايا", "الخدمة الفردية تهدف لتكوين مجموعات مستقلة خارج الكنيسة"], ans: 1 },
-    { q: "أي مما يلي يعد هرطقة روحية أخلاقية لا لاهوتية إيمانية؟", opts: ["تعليم أريوس", "تعليم مقدونيوس وأتباعه", "تعليم النيقولاويين", "تعليم نسطور"], ans: 2 },
-    { q: "رتب الأحداث التالية زمنياً من الأقدم إلى الأحدث:\n(1) خراب أورشليم\n(2) مجمع أورشليم\n(3) استشهاد يعقوب بن زبدى\n(4) قدوم مار مرقس إلى مصر\n(5) استشهاد بطرس وبولس", opts: ["3 ← 2 ← 4 ← 5 ← 1", "2 ← 3 ← 4 ← 5 ← 1", "1 ← 5 ← 4 ← 3 ← 2", "1 ← 5 ← 4 ← 2 ← 3"], ans: 0 },
-    { q: "ما وجه التناظر الذي يربط الأناجيل الأربعة بأسفار التوراة؟", opts: ["كلاهما يمثل الشريعة في عهده", "كلاهما كتبه كاتب واحد بمفرده", "كلاهما كتب أصلاً باللغة العبرية", "كلاهما السفر التاريخي الوحيد في عهده"], ans: 0 },
-    { q: "باحث يبرهن على عقيدة بالعقل والكتاب المقدس وكتب الآباء، وآخر يبحث في الإلهيات معتمداً على العقل فقط. ما العلمان على الترتيب؟", opts: ["النظري ثم العقيدي", "العقيدي ثم النظري", "المقارن ثم النظري", "العقيدي ثم الأدبي"], ans: 1 },
-    { q: "رتّب من الأقدم إلى الأحدث:\n(1) مجمع أفسس\n(2) المجمع الرسولي بأورشليم\n(3) مجمع القسطنطينية\n(4) مجمع نيقية\n(5) قانون التسامح الديني", opts: ["2 ثم 4 ثم 5 ثم 3 ثم 1", "2 ثم 5 ثم 4 ثم 3 ثم 1", "2 ثم 5 ثم 4 ثم 1 ثم 3", "5 ثم 2 ثم 4 ثم 3 ثم 1"], ans: 1 },
-    { q: "كيف توفّق الكنيسة بين الوصية الأولى لا تصنع تمثالاً منحوتاً وبين استخدام الأيقونات؟", opts: ["تلتزم بحرفية الوصية فتمنع كل أنواع الصور", "ترى أن الوصية ألغيت بمجيء العهد الجديد", "الغرض منع العبادة الوثنية لا الصور ذاتها", "تحصر الصور في الملائكة والقديسين دون الرب"], ans: 2 },
-    { q: "لماذا أسس القديس مارمرقس مدرسة الإسكندرية اللاهوتية؟", opts: ["لينقل مكتبة الإسكندرية إلى الكنيسة", "ليقاوم الفكر الوثني بالفكر", "لتكون مقراً لحكم الكنائس الرسولية", "لتدريب المرتلين على الألحان فقط"], ans: 1 },
-    { q: "كان شماسان يراقبان أبواب الكنيسة من النوافذ الصغيرة في عصور الاضطهاد، فإذا رأيا هجوماً أخطرا الكاهن. ماذا يفعل الكاهن بعد ذلك؟", opts: ["يغطي المذبح بالستور الحمراء والصلبان", "يغلق أبواب الكنيسة ويكمل الصلاة بهدوء", "يخفي الذبيحة المقدسة ويطفئ الأنوار", "يوزع الأسرار على الشعب من النوافذ بسرعة"], ans: 2 },
-    { q: "وضع القبة (النجم) على الصينية فوق الخبز المقدس يذكرنا بـ:", opts: ["القبر والنجم الذي ظهر للمجوس", "السماء حيث عرش الله ومجده", "نهر الأردن وجبل التجلي معاً", "المذود وقسط المن الذي بداخله المن"], ans: 0 },
-    {
-      q: "صل كل شكل هندسي لحجرة أو جرن المعمودية بالمعنى المناسب له، ثم اختر التوصيل الصحيح:\n\n" +
-         "(1) الشكل الرباعي   |   (ص) يشبه مدافن الشهداء\n" +
-         "(2) الشكل السداسي   |   (ع) صلب المسيح وموته\n" +
-         "(3) الشكل الثماني   |   (س) الأحد - قيامة المسيح\n" +
-         "(4) الشكل الدائري   |   (ل) الرحم والولادة الثانية والأبدية",
-      opts: ["1-ص ، 2-ع ، 3-ل ، 4-س", "1-ع ، 2-ص ، 3-س ، 4-ل", "1-ص ، 2-س ، 3-ع ، 4-ل", "1-ص ، 2-ع ، 3-س ، 4-ل"],
-      ans: 3
-    },
-    { q: "كيف يتطور اسلوب التفكير الديني لدي طفل المرحلة الابتدائية المتأخرة ( 10 - 12 سنة ) مقارنة بالمرحلة السابقة", opts: ["يزداد تعلقه بالقصص الخرافية والخيالية غير المنطقية", "يميل للعقلانية والواقعية ويطلب اثبات صحة المعلومات الايمانية ويسال في العقيدة", "يفقد اهتمامه تماما بالقصص الدينية والكتاب المقدس", "يقبل كل ما يقال له دون اي تفكير او تساؤل"], ans: 1 },
-    { q: "ترمز المجمرة (الشورية) في الكنيسة إلى..............", opts: ["العذراء مريم التي حملت جمر اللاهوت", "القديس يوحنا الحبيب الذي لازم الخدمة", "الصليب الذي حمل جسد الرب", "الملاك ميخائيل رئيس الملائكة"], ans: 0 },
-    { q: "لماذا كان يوم الخمسين مناسباً لتأسيس الكنيسة، علماً بأنه كان عيد استلام الشريعة المكتوبة عند اليهود؟", opts: ["لأن المؤمنين استلموا فيه أسفار العهد الجديد كاملة ومدونة", "لأن المؤمنين استلموا فيه وعد الأرض لإبراهيم ونسله من بعده", "لأن المؤمنين استلموا فيه الروح القدس الذي كتب الوصايا على قلوبهم", "لأن المؤمنين استلموا فيه لوحي الشريعة المكتوبين على حجر سيناء"], ans: 2 },
-    { q: "أي مظهر من مظاهر حلول الروح القدس يشير أيضاً إلى عمل التطهير الذي للروح القدس؟", opts: ["ألسنة من نار منقسمة على رؤوسهم", "صوت هبوب ريح عاصفة", "التكلم بألسنة مختلفة أمام الجموع", "الاجتماع في العلية بنفس واحدة وصلاة"], ans: 0 },
-    { q: "وصف إنسان صوتاً باطنياً يشهد لله وشريعته ويوصله إلى خلود النفس والثواب والعقاب. أي تصنيف صحيح لهذا المصدر؟", opts: ["الضمير، وهو فائق للطبيعة", "العقل، وهو مصدر طبيعي", "الوحي، وهو فائق للطبيعة", "الضمير، وهو مصدر طبيعي"], ans: 3 },
-    { q: "رتب الأحدث إلى الأقدم:\n(1) الترجمة السبعينية\n(2) جمع عزرا للأسفار\n(3) كتابة موسى للتوراة\n(4) الترجمة إلى القبطية واللاتينية", opts: ["3 ثم 1 ثم 2 ثم 4", "2 ثم 3 ثم 1 ثم 4", "3 ثم 2 ثم 4 ثم 1", "3 ثم 2 ثم 1 ثم 4"], ans: 3 },
-    { q: "حضر الأسقف أثناء إحدى الدورات في الكنيسة. ما موقف الكاهن من صليب اليد؟", opts: ["يمسكه ويرشم به الشعب كالمعتاد في كل صلاة", "يمسكه بيده اليسرى فقط احتراماً للأسقف الحاضر", "لا يمسكه مطلقاً لأن الأسقف هو الذي يقوم بذلك", "يسلّمه للشماس ليرشم به الشعب بدلاً منه"], ans: 2 },
-    { isScenario: true, q: "موقفهم بعد فشل الموعد يشبه موقف جماعة أخرى في المحتوى. أي مقارنة صحيحة؟", opts: ["الأدفنتست: قال ميلر إن المسيح جاء إلى الأرض ولم يره أحد", "النيقولاويون قالوا إن المسيح ملك في السماء بدل الأرض", "الأريوسيون: قالوا إن المسيح أجل مجيئه ليصلح الهيكل", "الأدفنتست: قال إديسون إن المسيح دخل قدس الأقداس السماوي"], ans: 3 },
-    { isScenario: true, q: "أي هرطقة قديمة يشبهها قولهم إن المسيح مخلوق، وبماذا واجهتها الكنيسة؟", opts: ["المقدونية، وواجهها مجمع القسطنطينية", "النسطورية، وواجهها مجمع أفسس", "الأريوسية، وواجهها مجمع نيقية", "الأريوسية، وواجهها مجمع القسطنطينية"], ans: 2 },
-    { isScenario: true, q: "ما أنسب وأقوى رد على قول الزميل الأول إن التحريف حدث بعد ظهور الإسلام؟", opts: ["نسخ ما قبل القرن السابع تطابق ما بعده", "القرآن نفسه كُتب بعد اكتمال العهدين", "الكنيسة رفضت الأناجيل المنحولة مبكراً", "تحقق النبوات يثبت أن كاتبها هو الله"], ans: 0 },
-    { isScenario: true, q: "أي رد يفرق بدقة بين حالة الزميل الثاني (البروتستانت) وترجمة الجماعة الخاصة؟", opts: ["الأولى تغيير في نصوص الأسفار، والثانية خلاف على عددها فقط", "كلتاهما مجرد خلاف على وجود الأصل العبري دون أي مساس بمحتوى النص نفسه", "الأولى خلاف على قانونية أسفار، والثانية تغيير في النص لتأييد بدع", "كلتاهما تحريف عم جميع النسخ القديمة في كل البلاد واللغات"], ans: 2 },
-    { isScenario: true, q: "لو طبقت «شروط الفادي» على تعليمهم بأن المسيح مخلوق، فما النتيجة الأدق؟", opts: ["يصلح فادياً ما دام إنساناً كاملاً وبلا خطية", "لا يصلح فادياً لأنه محدود ولا يملك نفسه", "لا يصلح فادياً لأنه لا يقبل الموت بطبيعته", "يصلح فادياً لأنه أرقى من كل المخلوقات"], ans: 1 }
-  ];
+  <!-- إشعار Toast أنيق -->
+  <div id="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-800 border border-indigo-500/50 text-white font-bold text-sm shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+    تم الحفظ بنجاح!
+  </div>
 
-  const DEFAULT_QUESTION_TIME = 40;
-  const SCENARIO_QUESTION_TIME = 60;
+  <script>
+    /**
+     * نظام المؤثرات الصوتية باستخدام Web Audio API
+     * بدون أي روابط خارجية
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
 
-  let activeQuestions = [];
-  let currentIdx = 0;
-  let score = 0;
-  let timerInterval = null;
-  let secondsLeft = DEFAULT_QUESTION_TIME;
-  let currentQuestionDuration = DEFAULT_QUESTION_TIME;
-  let studentName = "";
-  let studentNid = "";
-  let initialWindowHeight = window.innerHeight;
-
-  // 1. منع الزر الأيمن والنسخ والقص واللصق واختصارات المفاتيح
-  document.addEventListener("contextmenu", e => e.preventDefault());
-  ["copy", "cut", "paste", "selectstart"].forEach(evt => {
-    document.addEventListener(evt, e => e.preventDefault());
-  });
-
-  document.addEventListener("keydown", e => {
-    const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && (k === "c" || k === "u" || k === "s" || k === "a")) {
-      e.preventDefault();
-    }
-    if (e.key === "F12") {
-      e.preventDefault();
-    }
-  });
-
-  // 2. مراقبة تقسيم الشاشة / تصغير النافذة المفاجئ
-  window.addEventListener("load", () => {
-    initialWindowHeight = window.innerHeight;
-  });
-
-  function checkSplitScreen() {
-    const isExamActive = !document.getElementById("exam-screen").classList.contains("hidden");
-    if (!isExamActive) return;
-
-    const heightDiff = initialWindowHeight - window.innerHeight;
-    const warningOverlay = document.getElementById("split-warning-overlay");
-
-    // إذا تم تقليل ارتفاع النافذة بأكثر من 25% (مثل حالة تقسيم الشاشة)
-    if (heightDiff > initialWindowHeight * 0.25) {
-      warningOverlay.classList.remove("hidden");
-    } else {
-      warningOverlay.classList.add("hidden");
-    }
-  }
-
-  window.addEventListener("resize", checkSplitScreen);
-
-  function shuffleArray(arr) {
-    const copy = arr.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-
-  function buildExamQuestions() {
-    const regularQs = rawQuestions.filter(q => !q.isScenario);
-    const scenarioQs = rawQuestions.filter(q => q.isScenario);
-
-    const shuffledRegular = shuffleArray(regularQs);
-    const shuffledScenario = shuffleArray(scenarioQs);
-
-    const insertPos = Math.floor(Math.random() * (shuffledRegular.length + 1));
-    return [
-      ...shuffledRegular.slice(0, insertPos),
-      ...shuffledScenario,
-      ...shuffledRegular.slice(insertPos)
-    ];
-  }
-
-  function getSessionKey(phone) {
-    return "exam_session_" + phone;
-  }
-
-  function getDoneKey(phone) {
-    return "exam_done_" + phone;
-  }
-
-  function saveProgress() {
-    if (!studentNid) return;
-    const sessionData = {
-      name: studentName,
-      phone: studentNid,
-      currentIdx: currentIdx,
-      score: score,
-      questions: activeQuestions
-    };
-    localStorage.setItem(getSessionKey(studentNid), JSON.stringify(sessionData));
-  }
-
-  function startExam(e) {
-    e.preventDefault();
-    studentName = document.getElementById("student-name").value.trim();
-    const rawPhone = document.getElementById("national-id").value.trim();
-    const errBox = document.getElementById("error-box");
-
-    if (!/^\d{11}$/.test(rawPhone)) {
-      errBox.innerText = "من فضلك أدخل رقم موبايل صحيح مكون من 11 رقماً (أرقام فقط).";
-      errBox.style.display = "block";
-      return;
-    }
-
-    studentNid = rawPhone;
-    errBox.style.display = "none";
-
-    if (localStorage.getItem(getDoneKey(studentNid))) {
-      errBox.innerText = "عذراً، هذا الرقم أدى الامتحان مسبقاً ولا يمكن إعادته.";
-      errBox.style.display = "block";
-      return;
-    }
-
-    const savedSessionRaw = localStorage.getItem(getSessionKey(studentNid));
-    if (savedSessionRaw) {
-      try {
-        const savedSession = JSON.parse(savedSessionRaw);
-        if (savedSession && Array.isArray(savedSession.questions) && savedSession.questions.length > 0) {
-          activeQuestions = savedSession.questions;
-          currentIdx = Math.min(savedSession.currentIdx || 0, activeQuestions.length - 1);
-          score = savedSession.score || 0;
-          if (!studentName && savedSession.name) {
-            studentName = savedSession.name;
-          }
-          saveProgress();
-          document.getElementById("start-screen").classList.add("hidden");
-          document.getElementById("exam-screen").classList.remove("hidden");
-          loadQuestion(currentIdx);
-          return;
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
         }
-      } catch (err) {
-        console.error("Session restore error:", err);
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // صوت دوران الكورة
+      playSpin() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [320, 420, 540, 660, 780];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + idx * 0.11 + 0.09);
+
+          gain.gain.setValueAtTime(0.14, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.1);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.11);
+        });
+      }
+
+      // صوت انقسام وفتح الكورة (Pop & Sparkle)
+      playPopOpen() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // صوت فرقعة الفتح
+        const popOsc = this.ctx.createOscillator();
+        const popGain = this.ctx.createGain();
+        popOsc.type = 'sine';
+        popOsc.frequency.setValueAtTime(260, now);
+        popOsc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        popGain.gain.setValueAtTime(0.28, now);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        popOsc.connect(popGain);
+        popGain.connect(this.ctx.destination);
+        popOsc.start(now);
+        popOsc.stop(now + 0.17);
+
+        // نغمة سحرية مصاحبة لظهور السؤال
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const chime = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(freq, now + 0.06 + i * 0.05);
+          cGain.gain.setValueAtTime(0.1, now + 0.06 + i * 0.05);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35 + i * 0.05);
+          chime.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          chime.start(now + 0.06 + i * 0.05);
+          chime.stop(now + 0.36 + i * 0.05);
+        });
+      }
+
+      // صوت إغلاق ورمي الكورة خارج الشاشة (Snap + Swoosh)
+      playCloseAndThrow() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // 1. صوت إغلاق الكورة (Snap)
+        const snapOsc = this.ctx.createOscillator();
+        const snapGain = this.ctx.createGain();
+        snapOsc.type = 'square';
+        snapOsc.frequency.setValueAtTime(520, now);
+        snapOsc.frequency.exponentialRampToValueAtTime(160, now + 0.08);
+        snapGain.gain.setValueAtTime(0.16, now);
+        snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        snapOsc.connect(snapGain);
+        snapGain.connect(this.ctx.destination);
+        snapOsc.start(now);
+        snapOsc.stop(now + 0.1);
+
+        // 2. صوت الرمي السريع في الهواء (Swoosh)
+        const swooshOsc = this.ctx.createOscillator();
+        const swooshGain = this.ctx.createGain();
+        swooshOsc.type = 'sine';
+        swooshOsc.frequency.setValueAtTime(650, now + 0.12);
+        swooshOsc.frequency.exponentialRampToValueAtTime(95, now + 0.72);
+        swooshGain.gain.setValueAtTime(0.01, now + 0.12);
+        swooshGain.gain.linearRampToValueAtTime(0.22, now + 0.25);
+        swooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+        swooshOsc.connect(swooshGain);
+        swooshGain.connect(this.ctx.destination);
+        swooshOsc.start(now + 0.12);
+        swooshOsc.stop(now + 0.76);
+      }
+
+      // صوت إعادة اللعبة وعودة الكور
+      playReset() {
+        if (this.muted) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [392.00, 493.88, 587.33, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.15, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.24);
+        });
       }
     }
 
-    score = 0;
-    currentIdx = 0;
-    activeQuestions = buildExamQuestions();
-    saveProgress();
+    const sound = new SoundEngine();
 
-    document.getElementById("start-screen").classList.add("hidden");
-    document.getElementById("exam-screen").classList.remove("hidden");
-    loadQuestion(0);
-  }
+    // ألوان وتدرجات مميزة للكور التسع
+    const BALL_THEMES = [
+      { grad: 'linear-gradient(135deg, #ff4d6d 0%, #c9184a 100%)', glow: '#ff4d6d' }, // أحمر ياقوتي
+      { grad: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)', glow: '#38bdf8' }, // أزرق سماوي
+      { grad: 'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)', glow: '#fbbf24' }, // ذهبي كهرماني
+      { grad: 'linear-gradient(135deg, #34d399 0%, #059669 100%)', glow: '#34d399' }, // أخضر زمردي
+      { grad: 'linear-gradient(135deg, #a855f7 0%, #6b21a8 100%)', glow: '#a855f7' }, // بنفسجي ملكي
+      { grad: 'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)', glow: '#fb7185' }, // وردي مشرق
+      { grad: 'linear-gradient(135deg, #2dd4bf 0%, #0f766e 100%)', glow: '#2dd4bf' }, // تركوازي
+      { grad: 'linear-gradient(135deg, #fb923c 0%, #ea580c 100%)', glow: '#fb923c' }, // برتقالي ناري
+      { grad: 'linear-gradient(135deg, #818cf8 0%, #4338ca 100%)', glow: '#818cf8' }  // نيلي ساطع
+    ];
 
-  function loadQuestion(idx) {
-    clearInterval(timerInterval);
-    if (idx >= activeQuestions.length) {
-      finishExam();
-      return;
+    // الأسئلة الافتراضية الممتعة باللغة العربية
+    const DEFAULT_QUESTIONS = [
+      { question: 'ما هو أسرع حيوان بري على وجه الأرض؟', answer: 'الفهد (الشيتا)' },
+      { question: 'ما هو الكوكب الذي يُلقب بالكوكب الأحمر؟', answer: 'كوكب المريخ' },
+      { question: 'كم عدد ألوان قوس قزح؟', answer: '7 ألوان' },
+      { question: 'ما هي أكبر قارة في العالم من حيث المساحة؟', answer: 'قارة آسيا' },
+      { question: 'ما هو العنصر الكيميائي الذي رمزه O؟', answer: 'الأكسجين' },
+      { question: 'أي طائر يستطيع الطيران إلى الخلف؟', answer: 'طائر الطنان' },
+      { question: 'ما هي عاصمة دولة اليابان؟', answer: 'طوكيو' },
+      { question: 'كم عدد قلوب الأخطبوط؟', answer: '3 قلوب' },
+      { question: 'ما هو أطول نهر في العالم؟', answer: 'نهر النيل' }
+    ];
+
+    const STORAGE_KEY = 'arabic_gacha_balls_questions_v1';
+
+    // حالة اللعبة
+    let questions = loadQuestions();
+    let ballStates = Array(9).fill('idle'); // 'idle' | 'spinning' | 'open' | 'thrown'
+    let activeBallIndex = null;
+    let isBusy = false;
+
+    // عناصر الواجهة
+    const ballsGrid = document.getElementById('ballsGrid');
+    const remainingCountEl = document.getElementById('remainingCount');
+    const allDoneBanner = document.getElementById('allDoneBanner');
+    const questionModal = document.getElementById('questionModal');
+    const modalColorStrip = document.getElementById('modalColorStrip');
+    const modalBallTitle = document.getElementById('modalBallTitle');
+    const modalQuestionText = document.getElementById('modalQuestionText');
+    const revealAnswerBtn = document.getElementById('revealAnswerBtn');
+    const answerBox = document.getElementById('answerBox');
+    const modalAnswerText = document.getElementById('modalAnswerText');
+    const throwBallBtn = document.getElementById('throwBallBtn');
+    const editorModal = document.getElementById('editorModal');
+    const editorFieldsList = document.getElementById('editorFieldsList');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // تحميل الأسئلة من التخزين المحلي أو استخدام الافتراضية
+    function loadQuestions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 9) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('تعذر قراءة الأسئلة المحفوظة:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
     }
 
-    currentIdx = idx;
-    saveProgress();
-
-    const q = activeQuestions[idx];
-    currentQuestionDuration = q.isScenario ? SCENARIO_QUESTION_TIME : DEFAULT_QUESTION_TIME;
-
-    document.getElementById("q-num").innerText = idx + 1;
-    document.getElementById("q-title").innerText = `(${idx + 1}) ${q.q}`;
-
-    const scenarioBox = document.getElementById("scenario-card");
-    if (q.isScenario) {
-      scenarioBox.classList.remove("hidden");
-    } else {
-      scenarioBox.classList.add("hidden");
+    function saveQuestionsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+      } catch (e) {
+        console.warn('تعذر حفظ الأسئلة:', e);
+      }
     }
 
-    const optsDiv = document.getElementById("options-list");
-    optsDiv.innerHTML = "";
-    q.opts.forEach((optText, i) => {
-      const lbl = document.createElement("label");
-      lbl.className = "option-btn";
-      lbl.innerHTML = `<input type="radio" name="opt" value="${i}"> ${optText}`;
-      optsDiv.appendChild(lbl);
+    // إظهار إشعار سريع
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.classList.remove('opacity-0', 'translate-y-2');
+      toastMsg.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toastMsg.classList.remove('opacity-100', 'translate-y-0');
+        toastMsg.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    // تحديث عداد الكور المتبقية
+    function updateRemainingCounter() {
+      const remaining = ballStates.filter(s => s !== 'thrown').length;
+      remainingCountEl.textContent = remaining;
+      if (remaining === 0) {
+        allDoneBanner.classList.remove('hidden');
+      } else {
+        allDoneBanner.classList.add('hidden');
+      }
+    }
+
+    // رسم الشبكة 3×3 بالكور التسع
+    function renderGrid(withPopAnimation = false) {
+      ballsGrid.innerHTML = '';
+
+      for (let i = 0; i < 9; i++) {
+        const theme = BALL_THEMES[i];
+        const slot = document.createElement('div');
+        slot.className = 'grid-slot';
+        slot.setAttribute('data-slot-num', i + 1);
+
+        const shadow = document.createElement('div');
+        shadow.className = 'ball-floor-shadow';
+        shadow.id = `shadow-${i}`;
+        if (ballStates[i] === 'thrown') {
+          shadow.style.opacity = '0.2';
+          shadow.style.transform = 'scale(0.6)';
+        }
+
+        const ball = document.createElement('div');
+        ball.className = 'gacha-ball';
+        ball.id = `ball-${i}`;
+        ball.style.setProperty('--ball-grad', theme.grad);
+        ball.style.setProperty('--ball-glow', theme.glow);
+
+        if (withPopAnimation) {
+          ball.classList.add('pop-in');
+          ball.style.animationDelay = `${i * 0.045}s`;
+          setTimeout(() => {
+            ball.classList.remove('pop-in');
+            ball.style.animationDelay = '';
+          }, 700 + i * 45);
+        }
+
+        if (ballStates[i] === 'thrown') {
+          ball.classList.add('is-thrown');
+        }
+
+        ball.innerHTML = `
+          <div class="ball-inner-core"></div>
+          <div class="ball-top"></div>
+          <div class="ball-center-btn">${i + 1}</div>
+          <div class="ball-bottom"></div>
+        `;
+
+        ball.addEventListener('click', () => handleBallClick(i));
+
+        slot.appendChild(shadow);
+        slot.appendChild(ball);
+        ballsGrid.appendChild(slot);
+      }
+
+      updateRemainingCounter();
+    }
+
+    // عند الضغط على كورة
+    function handleBallClick(index) {
+      if (isBusy || ballStates[index] !== 'idle') return;
+      isBusy = true;
+      activeBallIndex = index;
+      ballStates[index] = 'spinning';
+
+      const ballEl = document.getElementById(`ball-${index}`);
+      sound.playSpin();
+      ballEl.classList.add('is-spinning');
+
+      // بعد انتهاء الدوران -> انقسام وفتح الكورة
+      setTimeout(() => {
+        ballEl.classList.remove('is-spinning');
+        ballEl.classList.add('is-open');
+        ballStates[index] = 'open';
+        sound.playPopOpen();
+
+        // إظهار نافذة السؤال بعد لحظة قصيرة من انفتاح الكورة
+        setTimeout(() => {
+          openQuestionModal(index);
+          isBusy = false;
+        }, 420);
+      }, 850);
+    }
+
+    // فتح بطاقة السؤال
+    function openQuestionModal(index) {
+      const theme = BALL_THEMES[index];
+      const item = questions[index];
+
+      modalColorStrip.style.background = theme.grad;
+      modalBallTitle.textContent = `الكورة رقم ${index + 1}`;
+      modalQuestionText.textContent = item.question;
+      modalAnswerText.textContent = item.answer || 'لا توجد إجابة مسجلة';
+
+      // إعادة ضبط حالة زر إظهار الإجابة
+      revealAnswerBtn.classList.remove('hidden');
+      answerBox.classList.add('hidden');
+
+      questionModal.classList.remove('hidden');
+    }
+
+    // إظهار الإجابة داخل النافذة
+    revealAnswerBtn.addEventListener('click', () => {
+      revealAnswerBtn.classList.add('hidden');
+      answerBox.classList.remove('hidden');
     });
 
-    secondsLeft = currentQuestionDuration;
-    updateTimerUI();
+    // عند الضغط على "إغلاق ورمي الكورة"
+    throwBallBtn.addEventListener('click', () => {
+      if (activeBallIndex === null || isBusy) return;
+      isBusy = true;
+      const idx = activeBallIndex;
+      const ballEl = document.getElementById(`ball-${idx}`);
+      const shadowEl = document.getElementById(`shadow-${idx}`);
 
-    timerInterval = setInterval(() => {
-      secondsLeft--;
-      updateTimerUI();
-      if (secondsLeft <= 0) {
-        clearInterval(timerInterval);
-        submitAnswerAndNext();
-      }
-    }, 1000);
-  }
+      // إخفاء نافذة السؤال
+      questionModal.classList.add('hidden');
 
-  function updateTimerUI() {
-    document.getElementById("timer-text").innerText = secondsLeft;
-    const percent = Math.max(0, (secondsLeft / currentQuestionDuration) * 100);
-    document.getElementById("progress-bar").style.width = percent + "%";
-  }
+      // 1. إغلاق نصفي الكورة أولاً
+      ballEl.classList.remove('is-open');
+      sound.playCloseAndThrow();
 
-  function submitAnswerAndNext() {
-    clearInterval(timerInterval);
-    const selected = document.querySelector('input[name="opt"]:checked');
-    if (selected && parseInt(selected.value, 10) === activeQuestions[currentIdx].ans) {
-      score++;
+      // 2. بعد انغلاق الكورة، يتم رميها خارج الشاشة!
+      setTimeout(() => {
+        const throwDir = idx % 2 === 0 ? 'throw-right' : 'throw-left';
+        ballEl.classList.add(throwDir);
+
+        if (shadowEl) {
+          shadowEl.style.opacity = '0.18';
+          shadowEl.style.transform = 'scale(0.55)';
+        }
+
+        // 3. بعد خروجها من الشاشة، تثبيت حالتها كـ مرمية
+        setTimeout(() => {
+          ballEl.classList.remove(throwDir);
+          ballEl.classList.add('is-thrown');
+          ballStates[idx] = 'thrown';
+          activeBallIndex = null;
+          isBusy = false;
+          updateRemainingCounter();
+        }, 800);
+      }, 280);
+    });
+
+    // إعادة اللعبة وإرجاع جميع الكور
+    function resetGame() {
+      if (isBusy) return;
+      questionModal.classList.add('hidden');
+      activeBallIndex = null;
+      ballStates = Array(9).fill('idle');
+      sound.playReset();
+      renderGrid(true);
+      showToast('تم إرجاع جميع الكور التسع! 🎯');
     }
-    const nextIdx = currentIdx + 1;
-    currentIdx = nextIdx;
-    saveProgress();
-    loadQuestion(nextIdx);
-  }
 
-  const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwMQAbBUrS4b0NdDQ86bW1Olc9V5aLgDbyvgESWAGvCf8OiPcpfziVB9fyvr16-OjPLVA/exec";
+    document.getElementById('resetBtn').addEventListener('click', resetGame);
+    document.getElementById('playAgainBannerBtn').addEventListener('click', resetGame);
 
-  function finishExam() {
-    clearInterval(timerInterval);
-    localStorage.setItem(getDoneKey(studentNid), "true");
-    localStorage.removeItem(getSessionKey(studentNid));
+    // زر كتم/تشغيل الصوت
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      const isMuted = sound.toggleMute();
+      document.getElementById('soundIcon').textContent = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? 'تم كتم الصوت' : 'تم تشغيل الصوت');
+    });
 
-    document.getElementById("exam-screen").classList.add("hidden");
-    document.getElementById("result-screen").classList.remove("hidden");
-    document.getElementById("final-score").innerText = `${score} / ${activeQuestions.length}`;
-    document.getElementById("res-name").innerText = studentName;
-    document.getElementById("res-id").innerText = studentNid;
-
-    if (GOOGLE_SHEET_WEB_APP_URL && GOOGLE_SHEET_WEB_APP_URL.length > 10) {
-      fetch(GOOGLE_SHEET_WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          name: studentName,
-          nationalId: studentNid,
-          score: score,
-          totalQuestions: activeQuestions.length
-        })
-      }).catch(function(err) {
-        console.error("Sheet sync error:", err);
+    // فتح نافذة تعديل الأسئلة
+    document.getElementById('editBtn').addEventListener('click', () => {
+      editorFieldsList.innerHTML = '';
+      questions.forEach((item, idx) => {
+        const theme = BALL_THEMES[idx];
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-800/75 border border-slate-700/80 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center gap-2 font-black text-sm text-white">
+            <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs text-white shadow" style="background: ${theme.grad}">${idx + 1}</span>
+            <span>الكورة رقم ${idx + 1}</span>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">السؤال:</label>
+            <input type="text" data-q-idx="${idx}" value="${escapeHtml(item.question)}" placeholder="اكتب السؤال هنا..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none text-white text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">الإجابة (اختياري):</label>
+            <input type="text" data-a-idx="${idx}" value="${escapeHtml(item.answer)}" placeholder="اكتب الإجابة هنا..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-emerald-300 text-sm font-bold" />
+          </div>
+        `;
+        editorFieldsList.appendChild(card);
       });
+      editorModal.classList.remove('hidden');
+    });
+
+    // إغلاق نافذة التعديل
+    document.getElementById('closeEditorBtn').addEventListener('click', () => {
+      editorModal.classList.add('hidden');
+    });
+
+    // حفظ الأسئلة المعدلة
+    document.getElementById('saveEditorBtn').addEventListener('click', () => {
+      const qInputs = editorFieldsList.querySelectorAll('input[data-q-idx]');
+      const aInputs = editorFieldsList.querySelectorAll('input[data-a-idx]');
+
+      qInputs.forEach((input, idx) => {
+        const qVal = input.value.trim();
+        const aVal = aInputs[idx].value.trim();
+        questions[idx] = {
+          question: qVal || DEFAULT_QUESTIONS[idx].question,
+          answer: aVal || 'غير محددة'
+        };
+      });
+
+      saveQuestionsToStorage();
+      editorModal.classList.add('hidden');
+      showToast('تم حفظ الأسئلة بنجاح! ✨');
+    });
+
+    // استعادة الأسئلة الافتراضية
+    document.getElementById('restoreDefaultsBtn').addEventListener('click', () => {
+      questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      saveQuestionsToStorage();
+      editorModal.classList.add('hidden');
+      showToast('تمت استعادة الأسئلة الافتراضية 🔄');
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
-  }
-</script>
+
+    // بدء التشغيل الأولي
+    renderGrid(true);
+  </script>
 </body>
 </html>
